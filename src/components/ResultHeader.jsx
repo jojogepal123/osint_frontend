@@ -1,33 +1,27 @@
 import { useState } from "react";
 import instance from "../api/axios";
-import InlineLoader from "../components/InlineLoader";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import FullScreenLoader from "./FullScreenLoader";
 import useAuthContext from "../context/AuthContext";
 import { embedProfileImages } from "../utils/imageToBase64";
-
-// Map a results-page type to the correct PDF-report endpoint.
-const REPORT_ENDPOINT_BY_TYPE = {
-  tel: "/api/generate-report",
-  email: "/api/generate-report",
-  social: "/api/generate-social-report",
-  vehicle: "/api/generate-rc-report",
-  upi: "/api/generate-upi-report",
-  challan: "/api/generate-challan-report",
-  verification: "/api/generate-verification-report",
-  corporate: "/api/generate-ai-report",
-  leak: "/api/generate-report",
-};
+import SaveCategoryModal from "./SaveCategoryModal";
 
 const AI_REPORT_ENDPOINT_BY_TYPE = {
   tel: "/api/generate-ai-report",
   email: "/api/generate-ai-report",
 };
 
-const ResultHeader = ({ userInput, type, results, modalOpen, searchInput }) => {
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+const ResultHeader = ({
+  userInput,
+  type,
+  results,
+  modalOpen,
+  searchInput,
+  searchQueryPublicId,
+}) => {
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [savingCategory, setSavingCategory] = useState(false);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
@@ -46,35 +40,24 @@ const ResultHeader = ({ userInput, type, results, modalOpen, searchInput }) => {
     window.URL.revokeObjectURL(url);
   };
 
-  const handleSaveResults = async () => {
-    setIsLoading(true);
+  const handleCategorySelect = async (category) => {
+    setSavingCategory(true);
     try {
-      const endpoint = REPORT_ENDPOINT_BY_TYPE[type] || "/api/generate-report";
-      const resultsWithImages = await embedProfileImages(results);
-      const response = await instance.post(
-        endpoint,
-        {
-          userInput,
-          type,
-          results: resultsWithImages,
-        },
-        {
-          responseType: "blob",
-        }
-      );
-      const blob = new Blob([response.data], { type: "application/pdf" });
-      downloadPdfBlob(blob, `report-${userInput || "search"}.pdf`);
-    } catch (error) {
-      // console.error("Download failed:", error);
-      toast.error(
-        error.response?.status === 422
-          ? "This search type doesn't support PDF export yet."
-          : "Error generating report. Please try again.",
-      );
+      if (searchQueryPublicId) {
+        await instance.put(`/api/search-results/${searchQueryPublicId}/category`, {
+          category,
+        });
+      }
+      toast.success(`Saved to Analyst Data as ${category}`);
+    } catch {
+      toast.error("Failed to save this search to Analyst Data.");
     } finally {
-      setIsLoading(false);
+      setSavingCategory(false);
+      setShowCategoryModal(false);
     }
   };
+
+  const handleCategoryCancel = () => setShowCategoryModal(false);
 
   const handleGenerateReport = async () => {
     if (!AI_REPORT_ENDPOINT_BY_TYPE[type]) {
@@ -113,6 +96,12 @@ const ResultHeader = ({ userInput, type, results, modalOpen, searchInput }) => {
   return (
     <>
       {isAiLoading && <FullScreenLoader text="Generating AI Report..." />}
+      <SaveCategoryModal
+        open={showCategoryModal}
+        onSelect={handleCategorySelect}
+        onCancel={handleCategoryCancel}
+        saving={savingCategory}
+      />
       <div
         className={`max-w-6xl w-full mx-auto mt-10 sm:mt-12 ${
           modalOpen ? "z-10" : "z-40"
@@ -210,7 +199,7 @@ const ResultHeader = ({ userInput, type, results, modalOpen, searchInput }) => {
                       aria-haspopup="menu"
                       aria-expanded="false"
                       data-headlessui-state=""
-                      onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                      onClick={() => setShowCategoryModal(true)}
                       title="Copy to clipboard"
                     >
                       <svg
@@ -247,47 +236,6 @@ const ResultHeader = ({ userInput, type, results, modalOpen, searchInput }) => {
                       </svg>
                     </button>
                   )}
-                {/* Add dropdown menu */}
-
-                {isDropdownOpen && (
-                  <>
-                    <div className="absolute left-0 mt-2 w-full rounded-md shadow-lg bg-[#1A1F30] ring-1 ring-black ring-opacity-5 focus:outline-none z-50 float-end">
-                      <div
-                        className="py-1"
-                        role="menu"
-                        aria-orientation="vertical"
-                      >
-                        <button
-                          className="flex items-center gap-2 w-full px-4 py-2 text-sm text-white hover:bg-white/10 backdrop-blur-lg transition-colors"
-                          onClick={handleSaveResults}
-                          role="menuitem"
-                        >
-                          {isLoading ? (
-                            <InlineLoader />
-                          ) : (
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              width="16"
-                              height="16"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className="mr-2"
-                            >
-                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                              <polyline points="7 10 12 15 17 10" />
-                              <line x1="12" y1="15" x2="12" y2="3" />
-                            </svg>
-                          )}
-                          Save as pdf
-                        </button>
-                      </div>
-                    </div>
-                  </>
-                )}
               </div>
               {user && (
                 <div className="text-sm text-[#060714] rounded-lg  px-4 py-2  bg-custom-lime">

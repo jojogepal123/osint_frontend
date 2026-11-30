@@ -385,6 +385,7 @@ const Results = () => {
         type={type}
         results={resultsToSend}
         modalOpen={modalOpen}
+        searchQueryPublicId={publicIdParam || statePublicId}
       />
       {type === "tel" ? (
         <>

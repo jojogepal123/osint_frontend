@@ -34,7 +34,8 @@ import SocialIntel from "./pages/SocialIntel";
 import SocialResults from "./pages/SocialResults";
 import VehicleFinder from "./pages/VehicleFinder";
 import VehicleResults from "./pages/VehicleResults";
-import SearchHistory from "./pages/SearchHistory";
+import AnalystData from "./pages/AnalystData";
+import AnalystResultView from "./pages/AnalystResultView";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsers from "./pages/admin/AdminUsers";
@@ -113,7 +114,8 @@ function App() {
                   </LiveOnlyRoute>
                 }
               />
-              <Route path="/searches" element={<SearchHistory />} />
+              <Route path="/analyst-data" element={<AnalystData />} />
+              <Route path="/analyst-data/results/:publicId" element={<AnalystResultView />} />
               <Route path="/leak-data-finder" element={<LeakDataFinder />} />
               <Route
                 path="/corporate"

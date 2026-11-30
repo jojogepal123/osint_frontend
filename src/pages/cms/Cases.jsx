@@ -23,6 +23,7 @@ export default function Cases() {
 
   const canCreateCase = user?.cms_role === "supervisor" || user?.is_admin;
   const canSelectCase = user?.cms_role === "supervisor" || user?.cms_role === "investigator" || user?.is_admin;
+  const canDeleteCase = user?.is_admin;
 
   useEffect(() => {
     fetchCases();
@@ -71,6 +72,17 @@ export default function Cases() {
       navigate("/dashboard");
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to set active case");
+    }
+  };
+
+  const handleDeleteCase = async (caseItem) => {
+    if (!window.confirm(`Delete case ${caseItem.case_number}? This cannot be undone.`)) return;
+    try {
+      await axios.delete(`/api/cases/${caseItem.id}`);
+      toast.success("Case deleted successfully");
+      fetchCases();
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to delete case");
     }
   };
 
@@ -228,7 +240,7 @@ export default function Cases() {
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-400">{caseItem.category || "-"}</td>
                       {user?.cms_role !== "auditor" && (
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 flex items-center gap-3">
                           {isActive ? (
                             <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded border bg-lime-400/20 text-lime-300 border-lime-400/40 font-semibold">
                               <span className="w-1.5 h-1.5 rounded-full bg-lime-400" />
@@ -243,6 +255,14 @@ export default function Cases() {
                                 Select
                               </button>
                             )
+                          )}
+                          {canDeleteCase && (
+                            <button
+                              onClick={() => handleDeleteCase(caseItem)}
+                              className="text-sm text-red-400 hover:text-red-300"
+                            >
+                              Delete
+                            </button>
                           )}
                         </td>
                       )}

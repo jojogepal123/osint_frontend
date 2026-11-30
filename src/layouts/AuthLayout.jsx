@@ -48,7 +48,8 @@ const AuthLayout = () => {
     location.pathname.startsWith("/corporate-results") ||
     location.pathname.startsWith("/upgrade") ||
     location.pathname.startsWith("/verification-results") ||
-    location.pathname.startsWith("/social-results");
+    location.pathname.startsWith("/social-results") ||
+    location.pathname.startsWith("/analyst-data");
 
   return user ? (
     <>
