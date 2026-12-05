@@ -47,6 +47,22 @@ instance.interceptors.response.use(
       window.location.href = "/login";
     }
 
+    // Login handles its own device responses (it needs the email for the
+    // pending page), so the interceptor only covers requests made mid-session.
+    const isLoginRequest = error.config?.url?.includes("/api/login");
+
+    if (
+      error.response?.status === 403 &&
+      !isLoginRequest &&
+      !isRedirecting &&
+      (error.response?.data?.device_blocked === true || error.response?.data?.device_pending === true)
+    ) {
+      isRedirecting = true;
+      localStorage.removeItem("auth_token");
+      localStorage.removeItem("token_expiry");
+      window.location.href = error.response.data.device_blocked ? "/device-blocked" : "/device-pending";
+    }
+
     return Promise.reject(error);
   }
 );

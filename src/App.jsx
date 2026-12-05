@@ -30,6 +30,9 @@ import VerificationResults from "./pages/VerificationResults";
 import LiveOnlyRoute from "./components/LiveOnlyRoute";
 import Upgrade from "./pages/Upgrade";
 import OtpVerification from "./pages/OtpVerification";
+import DeviceBlocked from "./pages/DeviceBlocked";
+import DeviceApprovalRequest from "./pages/DeviceApprovalRequest";
+import DeviceAlertPopup from "./components/DeviceAlertPopup";
 import SocialIntel from "./pages/SocialIntel";
 import SocialResults from "./pages/SocialResults";
 import VehicleFinder from "./pages/VehicleFinder";
@@ -42,6 +45,7 @@ import AdminUsers from "./pages/admin/AdminUsers";
 import AdminUserDetail from "./pages/admin/AdminUserDetail";
 import AdminQueries from "./pages/admin/AdminQueries";
 import AdminLogs from "./pages/admin/AdminLogs";
+import AdminDevices from "./pages/admin/AdminDevices";
 import CmsLayout from "./layouts/CmsLayout";
 import Cases from "./pages/cms/Cases";
 import CasesList from "./pages/cms/CasesList";
@@ -68,6 +72,7 @@ function App() {
   return (
     <>
       <ToastContainer />
+      {user?.is_admin && <DeviceAlertPopup />}
       <div className="relative flex flex-col min-h-screen w-full">
         <ParticlesComponent id="particle-background" />
         <div
@@ -176,6 +181,8 @@ function App() {
               />
             </Route>
             <Route path="/otp-verification" element={<OtpVerification />} />
+            <Route path="/device-blocked" element={<DeviceBlocked />} />
+            <Route path="/device-pending" element={<DeviceApprovalRequest />} />
             {/* Guest routes */}
             <Route element={<GuestLayout />}>
               <Route
@@ -236,6 +243,7 @@ function App() {
               <Route path={adminUrl("/users/:id")} element={<AdminUserDetail />} />
               <Route path={adminUrl("/queries")} element={<AdminQueries />} />
               <Route path={adminUrl("/logs")} element={<AdminLogs />} />
+              <Route path={adminUrl("/devices")} element={<AdminDevices />} />
             </Route>
 
             {/* CMS routes */}

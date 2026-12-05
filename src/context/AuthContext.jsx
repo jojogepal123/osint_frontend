@@ -36,7 +36,7 @@ export const AuthProvider = ({ children }) => {
     "/shipping-policy",
     "/return-policy",
   ];
-  const AUTH_ROUTE_PREFIXES = ["/password-reset", "/login", "/register"];
+  const AUTH_ROUTE_PREFIXES = ["/password-reset", "/login", "/register", "/device-blocked", "/device-pending"];
 
   const getUser = async () => {
     if (user) return;
@@ -158,6 +158,14 @@ export const AuthProvider = ({ children }) => {
         navigate("/dashboard");
       }
     } catch (error) {
+      if (error.response?.status === 403 && error.response?.data?.device_blocked === true) {
+        navigate("/device-blocked");
+        return;
+      }
+      if (error.response?.status === 403 && error.response?.data?.device_pending === true) {
+        navigate("/device-pending", { state: { email: error.response?.data?.email } });
+        return;
+      }
       if (
         error.response?.status === 403 &&
         error.response?.data?.otp_required === true

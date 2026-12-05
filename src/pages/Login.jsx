@@ -5,8 +5,43 @@ import { toast } from "react-toastify";
 import { Eye, EyeOff } from "lucide-react";
 import Loader from "../components/Loader";
 
+const REMEMBER_ME_KEY = "remember_me";
+const REMEMBERED_EMAIL_KEY = "remembered_email";
+
+const readRememberedEmail = () => {
+  try {
+    if (localStorage.getItem(REMEMBER_ME_KEY) === "1") {
+      return localStorage.getItem(REMEMBERED_EMAIL_KEY) ?? "";
+    }
+  } catch {
+    // Storage can be blocked (private mode, disabled site data); start empty.
+  }
+  return "";
+};
+
+const saveRememberedEmail = (enabled, email) => {
+  try {
+    if (enabled) {
+      localStorage.setItem(REMEMBER_ME_KEY, "1");
+      localStorage.setItem(REMEMBERED_EMAIL_KEY, email);
+    } else {
+      localStorage.removeItem(REMEMBER_ME_KEY);
+      localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+    }
+  } catch {
+    // Ignore storage failures; signing in still works without remembering.
+  }
+};
+
 const Login = () => {
-  const [email, setEmail] = useState("");
+  const [rememberMe, setRememberMe] = useState(() => {
+    try {
+      return localStorage.getItem(REMEMBER_ME_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [email, setEmail] = useState(readRememberedEmail);
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false); // Add loading state
   const { login, errors } = useAuthContext();
@@ -17,6 +52,7 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
     try {
+      saveRememberedEmail(rememberMe, email);
       await login({ email, password });
     } catch (error) {
       toast.error("Login failed. Please check your credentials.");
@@ -59,6 +95,8 @@ const Login = () => {
                   <div className="relative mb-4">
                     <input
                       type="email"
+                      name="email"
+                      autoComplete="username"
                       className="w-full px-4 py-2 rounded-md bg-gray-700 text-gray-300 text-lg outline-none transition"
                       placeholder="Email"
                       value={email}
@@ -74,6 +112,8 @@ const Login = () => {
                   <div className="relative mb-4">
                     <input
                       type={showPassword ? "text" : "password"} // Toggle type
+                      name="password"
+                      autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="w-full px-4 py-2 rounded-md bg-gray-700 text-gray-300 text-lg outline-none transition"
@@ -93,6 +133,7 @@ const Login = () => {
                       </div>
                     )}
                   </div>
+                  
                   <div className="flex flex-col gap-6">
                     <button
                       type="submit"
@@ -116,6 +157,36 @@ const Login = () => {
                       </svg>
                     </button>
 
+                  </div>
+                  <div className="flex items-center justify-between mt-4 text-sm md:text-base">
+                    <label className="flex items-center gap-2 cursor-pointer select-none text-lime-200/80">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="peer sr-only"
+                      />
+                      <span
+                        className={`flex h-4 w-4 items-center justify-center rounded border bg-transparent transition-colors ${
+                          rememberMe ? "border-lime-300" : "border-lime-200/60"
+                        }`}
+                      >
+                        <svg
+                          viewBox="0 0 12 12"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className={`h-3 w-3 text-lime-300 transition-opacity ${
+                            rememberMe ? "opacity-100" : "opacity-0"
+                          }`}
+                        >
+                          <path d="M2.5 6.5l2.2 2.2L9.5 3.5" />
+                        </svg>
+                      </span>
+                      Remember me
+                    </label>
                   </div>
                 </form>
                 <div className="flex items-center justify-center">
