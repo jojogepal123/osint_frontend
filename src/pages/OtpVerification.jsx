@@ -63,6 +63,11 @@ const OtpVerification = () => {
       if (value && index < 5) {
         inputRefs.current[index + 1].focus();
       }
+
+      // Verify automatically once all six digits are filled
+      if (value && newOtp.every((digit) => digit !== "")) {
+        verifyOtp(newOtp);
+      }
     }
   };
   const handleKeyDown = (e, index) => {
@@ -70,8 +75,9 @@ const OtpVerification = () => {
       inputRefs.current[index - 1].focus();
     }
   };
-  const verifyOtp = async () => {
-    const otpValue = otp.join(""); // join array into "123456"
+  const verifyOtp = async (digits = otp) => {
+    if (loading) return;
+    const otpValue = digits.join(""); // join array into "123456"
 
     if (!/^\d{6}$/.test(otpValue)) {
       toast.error("Invalid OTP value");
@@ -134,6 +140,8 @@ const OtpVerification = () => {
 
     // focus last input
     inputRefs.current[5]?.focus();
+
+    verifyOtp(newOtp);
   };
 
   // Handle Enter key
@@ -179,7 +187,7 @@ const OtpVerification = () => {
         </div>
         <button
           className="bg-gradient-to-r text-gray-900 rounded-md font-bold border-none px-4 py-1 hover:bg-gradient-to-l from-lime-200 to-teal-800 text-sm mt-1"
-          onClick={verifyOtp}
+          onClick={() => verifyOtp()}
         >
           Verify
         </button>

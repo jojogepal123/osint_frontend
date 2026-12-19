@@ -1,28 +1,14 @@
 import axios from "axios";
 import { toast } from "react-toastify";
-import { v4 as uuidv4 } from "uuid";
 
-let cachedDeviceId = null;
-
-const getDeviceId = () => {
-  if (cachedDeviceId) return cachedDeviceId;
-  
-  let deviceId = localStorage.getItem("device_id");
-  if (!deviceId) {
-    deviceId = uuidv4();
-    localStorage.setItem("device_id", deviceId);
-  }
-  cachedDeviceId = deviceId;
-  return deviceId;
-};
-
+// The device is identified by an HttpOnly cookie set by the server, so requests
+// send credentials and no device header.
 const instance = axios.create({
   baseURL: import.meta.env.VITE_BASE_URL,
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",
-    "X-Device-ID": getDeviceId(),
   },
 });
 

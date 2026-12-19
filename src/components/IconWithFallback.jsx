@@ -30,7 +30,8 @@ const fallbackSources = {
     if (!iconName || !iconifyAllowList.has(iconName)) {
       return null;
     }
-    return `https://api.iconify.design/${iconName}.svg`;
+    // api.iconify.design 404s on the "prefix:name.svg" form — needs "prefix/name.svg".
+    return `https://api.iconify.design/${iconName.replace(":", "/")}.svg`;
   },
   // Secondary source - Font Awesome
   fontAwesome: (platform) => {
@@ -42,7 +43,7 @@ const fallbackSources = {
     const faName = faMapping[platform] || platform;
     return `https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/svgs/brands/${faName}.svg`;
   },
-  default: "https://api.iconify.design/lucide:help-circle.svg",
+  default: "https://api.iconify.design/lucide/help-circle.svg",
 };
 
 export default function IconWithFallback({ platform, size = 20 }) {

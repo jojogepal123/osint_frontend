@@ -1,12 +1,14 @@
 import { GoogleCard } from "../components/cards/GoogleCard";
 import { GravatarCard } from "../components/cards/GravatarCard";
 import { OsintCard } from "../components/cards/OsintCard";
+import { FocusCheckCard } from "../components/cards/FocusCheckCard";
 import ResultHeader from "../components/ResultHeader";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import instance from "../api/axios";
 
 import { ProfileFromTelApis } from "../utils/ProfileFromTelApis";
 import { ProfileFromEmailApis } from "../utils/ProfileFromEmailApis";
+import { useFocusJob } from "../hooks/useFocusJob";
 import TelProfileCard from "../components/TelProfileCard";
 import EmailProfileCard from "../components/EmailProfileCard";
 import no_results_image from "../assets/noresults.png";
@@ -179,6 +181,9 @@ const Results = () => {
     [actualResults],
   );
   const osResults = actualResults?.osintData?.data || null;
+  const focusResultsInitial = actualResults?.focusData || null;
+  const { focusJob, isPending: focusPending, focusFound } =
+    useFocusJob(focusResultsInitial);
 
   const isEmailDataValid =
     emailData && emailData.success !== null && emailData.error === undefined;
@@ -271,6 +276,11 @@ const Results = () => {
 
     const isFromSavedResult = !stateResults && !!fetched?.results;
 
+    // While the focus-check job is still running in the background, don't
+    // show the "no results" page yet even if nothing else found anything —
+    // it may still turn up a hit once it finishes.
+    if (focusPending) return false;
+
     if (type === "tel") {
       const telEmpty =
         !TelProfile ||
@@ -281,7 +291,7 @@ const Results = () => {
             (typeof val === "object" && Object.keys(val).length === 0),
         );
 
-      return telEmpty && (!osResults || osResults.length === 0);
+      return telEmpty && (!osResults || osResults.length === 0) && !focusFound;
     }
 
     if (type === "email") {
@@ -314,7 +324,8 @@ const Results = () => {
           emailDataHasContent ||
           breachHasContent ||
           osintHasContent ||
-          gravatarHasContent
+          gravatarHasContent ||
+          focusFound
         );
       }
 
@@ -335,7 +346,12 @@ const Results = () => {
       const osintEmpty = !osResults || osResults.length === 0;
 
       return (
-        emailEmpty && hibpEmpty && osintEmpty && !zehefFound && !holeheUsed
+        emailEmpty &&
+        hibpEmpty &&
+        osintEmpty &&
+        !zehefFound &&
+        !holeheUsed &&
+        !focusFound
       );
     }
     return true;
@@ -399,6 +415,7 @@ const Results = () => {
               setSelectedImage={setSelectedImage}
             />
             {osResults !== null && <OsintCard data={osResults} />}
+            {focusJob && <FocusCheckCard data={focusJob} />}
           </div>
         </>
       ) : (
@@ -482,6 +499,7 @@ const Results = () => {
               </div>
             )}
             {osResults !== null && <OsintCard data={osResults} />}
+            {focusJob && <FocusCheckCard data={focusJob} />}
           </div>
           {Array.isArray(mapData) && mapData.length !== 0 && (
             <div className="z-10 w-full gap-4 max-w-6xl mx-auto mb-12 bg-green p-4 rounded-lg">

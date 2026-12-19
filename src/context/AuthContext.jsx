@@ -85,15 +85,6 @@ export const AuthProvider = ({ children }) => {
     return () => clearInterval(interval);
   }, []);
 
-  const getDeviceId = () => {
-    let deviceId = localStorage.getItem("device_id");
-    if (!deviceId) {
-      deviceId = uuidv4();
-      localStorage.setItem("device_id", deviceId);
-    }
-    return deviceId;
-  };
-
   const updateUser = (updatedUser) => {
     setUser((prevUser) => ({
       ...prevUser,
@@ -262,6 +253,7 @@ export const AuthProvider = ({ children }) => {
         syncData: data.syncData || null,
         vcData: data.vcData || null,
         signalHireData: data.signalHireData || null,
+        focusData: data.focusData || null,
         // osPhoneData: data.osPhoneData || null,
         // srfullData: data.srfullData || null, // ✅ Make sure you access this
         errors: data.errors || {},

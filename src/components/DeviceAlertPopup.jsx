@@ -1,8 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import instance from "../api/axios";
+import { DEVICE_ALERT_CLEAR_EVENT, DEVICE_ALERT_FOCUS_EVENT } from "../utils/deviceAlertEvents";
 
 const POLL_INTERVAL_MS = 15000;
+const SUPPRESSED_KEY = "device_alert_suppressed";
+
+const readSuppressed = () => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(SUPPRESSED_KEY));
+    return Array.isArray(stored) ? stored : [];
+  } catch {
+    return [];
+  }
+};
 
 const formatTime = (iso) => {
   if (!iso) return "";
@@ -16,6 +27,40 @@ const formatTime = (iso) => {
 const DeviceAlertPopup = () => {
   const [alerts, setAlerts] = useState([]);
   const [busyId, setBusyId] = useState(null);
+  const [approvingId, setApprovingId] = useState(null);
+  const [focusedId, setFocusedId] = useState(null);
+  // Devices whose popup was closed. They stay hidden until the admin picks them from the bell.
+  const [suppressed, setSuppressed] = useState(readSuppressed);
+  const alertsRef = useRef([]);
+
+  useEffect(() => {
+    alertsRef.current = alerts;
+  }, [alerts]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SUPPRESSED_KEY, JSON.stringify(suppressed));
+    } catch {
+      // Storage can be unavailable; the popup still works for this session.
+    }
+  }, [suppressed]);
+
+  const suppressDevices = useCallback((deviceIds) => {
+    setSuppressed((prev) => [...new Set([...prev, ...deviceIds])]);
+  }, []);
+
+  // A user picked in the notification bell is shown again and comes first.
+  useEffect(() => {
+    const onFocus = (e) => {
+      const picked = alertsRef.current.find((a) => a.id === e.detail);
+      if (picked) {
+        setSuppressed((prev) => prev.filter((id) => id !== picked.user_device_id));
+      }
+      setFocusedId(e.detail);
+    };
+    window.addEventListener(DEVICE_ALERT_FOCUS_EVENT, onFocus);
+    return () => window.removeEventListener(DEVICE_ALERT_FOCUS_EVENT, onFocus);
+  }, []);
 
   const fetchAlerts = useCallback(async () => {
     try {
@@ -32,10 +77,23 @@ const DeviceAlertPopup = () => {
     return () => clearInterval(id);
   }, [fetchAlerts]);
 
+  // "Clear all" in the bell closes every visible popup and dismisses those alerts on the server.
+  useEffect(() => {
+    const onClear = async () => {
+      const current = alertsRef.current;
+      suppressDevices(current.map((a) => a.user_device_id));
+      await Promise.allSettled(current.map((a) => instance.post(`/api/admin/device-alerts/${a.id}/dismiss`)));
+      fetchAlerts();
+    };
+    window.addEventListener(DEVICE_ALERT_CLEAR_EVENT, onClear);
+    return () => window.removeEventListener(DEVICE_ALERT_CLEAR_EVENT, onClear);
+  }, [fetchAlerts, suppressDevices]);
+
   const removeAlert = (id) => setAlerts((prev) => prev.filter((a) => a.id !== id));
 
   const approve = async (alert) => {
     setBusyId(alert.id);
+    setApprovingId(alert.id);
     try {
       await instance.post(`/api/admin/device-alerts/${alert.id}/approve`);
       toast.success(`Approved ${alert.user?.name ?? "the user"}'s device.`);
@@ -44,10 +102,12 @@ const DeviceAlertPopup = () => {
       toast.error(e?.response?.data?.error ?? e?.response?.data?.message ?? "Could not approve this device.");
     } finally {
       setBusyId(null);
+      setApprovingId(null);
     }
   };
 
   const keepStatus = async (alert) => {
+    suppressDevices([alert.user_device_id]);
     setBusyId(alert.id);
     try {
       await instance.post(`/api/admin/device-alerts/${alert.id}/dismiss`);
@@ -59,13 +119,21 @@ const DeviceAlertPopup = () => {
     }
   };
 
-  if (alerts.length === 0) return null;
+  // Closed popups stay hidden until the admin picks that user from the bell.
+  const popupAlerts = alerts.filter((a) => !suppressed.includes(a.user_device_id));
+
+  if (popupAlerts.length === 0) return null;
+
+  const shownAlerts = focusedId
+    ? [...popupAlerts.filter((a) => a.id === focusedId), ...popupAlerts.filter((a) => a.id !== focusedId)]
+    : popupAlerts;
 
   return (
     <div className="fixed bottom-4 right-4 z-[9998] flex flex-col gap-3 w-[min(22rem,calc(100vw-2rem))]">
-      {alerts.slice(0, 3).map((alert) => {
+      {shownAlerts.slice(0, 3).map((alert) => {
         const isBlocked = alert.status === "blocked";
         const busy = busyId === alert.id;
+        const approving = approvingId === alert.id;
         return (
           <div
             key={alert.id}
@@ -105,7 +173,7 @@ const DeviceAlertPopup = () => {
 
             <div className="mt-2 text-xs text-gray-500 space-y-0.5">
               <div className="truncate" title={alert.user_agent ?? ""}>
-                {alert.user_agent || "Unknown device"}
+                {alert.device?.label || alert.user_agent || "Unknown device"}
               </div>
               <div className="font-mono">
                 {alert.ip ?? "—"} · {formatTime(alert.created_at)}
@@ -118,8 +186,11 @@ const DeviceAlertPopup = () => {
                 type="button"
                 disabled={busy}
                 onClick={() => approve(alert)}
-                className="flex-1 text-sm py-1.5 rounded-md bg-lime-400 font-semibold text-gray-900 hover:bg-lime-500 transition-colors disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-2 text-sm py-1.5 rounded-md bg-lime-400 font-semibold text-gray-900 hover:bg-lime-500 transition-colors disabled:opacity-50"
               >
+                {approving && (
+                  <span className="w-3.5 h-3.5 border-2 border-gray-900 border-t-transparent rounded-full animate-spin" />
+                )}
                 Yes, approve
               </button>
               <button

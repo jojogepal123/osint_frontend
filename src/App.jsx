@@ -33,6 +33,7 @@ import OtpVerification from "./pages/OtpVerification";
 import DeviceBlocked from "./pages/DeviceBlocked";
 import DeviceApprovalRequest from "./pages/DeviceApprovalRequest";
 import DeviceAlertPopup from "./components/DeviceAlertPopup";
+import DeviceGate from "./components/DeviceGate";
 import SocialIntel from "./pages/SocialIntel";
 import SocialResults from "./pages/SocialResults";
 import VehicleFinder from "./pages/VehicleFinder";
@@ -102,6 +103,7 @@ function App() {
             </svg>
           </button>
         </div>
+        <DeviceGate>
         <AnimatePresence mode="wait">
           <Routes location={location} key={location.pathname}>
             {/* Protected routes */}
@@ -256,6 +258,7 @@ function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AnimatePresence>
+        </DeviceGate>
       </div>
     </>
   );

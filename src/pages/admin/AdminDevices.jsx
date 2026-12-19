@@ -21,8 +21,8 @@ export default function AdminDevices() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
 
-  const fetchDevices = () => {
-    setLoading(true);
+  const fetchDevices = (silent = false) => {
+    if (!silent) setLoading(true);
     const params = new URLSearchParams({ page });
     if (debouncedSearch) params.set("search", debouncedSearch);
     if (statusFilter) params.set("status", statusFilter);
@@ -46,6 +46,13 @@ export default function AdminDevices() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, debouncedSearch, statusFilter]);
 
+  // Refresh silently so status changes (pending → approved, blocked, etc.) show without a page reload.
+  useEffect(() => {
+    const id = setInterval(() => fetchDevices(true), 15000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, debouncedSearch, statusFilter]);
+
   const updateStatus = async (device, status) => {
     setUpdatingId(device.id);
     try {
@@ -60,16 +67,16 @@ export default function AdminDevices() {
   };
 
   const revokeDevice = async (device) => {
-    if (!window.confirm(`Revoke this device for ${device.user?.email ?? "this user"}? They will need to verify it again to sign in from it.`)) {
+    if (!window.confirm(`Remove this device for ${device.user?.email ?? "this user"}? They will need to verify it again to sign in from it.`)) {
       return;
     }
     setUpdatingId(device.id);
     try {
       await instance.delete(`/api/admin/devices/${device.id}`);
-      toast.success("Device revoked.");
+      toast.success("Device removed.");
       fetchDevices();
     } catch (e) {
-      toast.error(e?.response?.data?.error ?? "Failed to revoke device");
+      toast.error(e?.response?.data?.error ?? "Failed to remove device");
     } finally {
       setUpdatingId(null);
     }
@@ -154,7 +161,7 @@ export default function AdminDevices() {
                     )}
                   </td>
                   <td className="px-4 py-3 text-gray-400 text-xs max-w-[220px]">
-                    <div className="truncate" title={d.user_agent ?? ""}>{d.user_agent || "Unknown device"}</div>
+                    <div className="truncate" title={d.user_agent ?? ""}>{d.label || "Unknown device"}</div>
                     {d.access_request_note && (
                       <div className="text-gray-500 mt-1 break-words">Note: {d.access_request_note}</div>
                     )}
@@ -208,7 +215,7 @@ export default function AdminDevices() {
                             onClick={() => revokeDevice(d)}
                             className="text-xs px-2 py-1 rounded border border-white/10 text-gray-400 hover:bg-white/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                           >
-                            Revoke
+                            Remove
                           </button>
                         </>
                       )}
@@ -251,7 +258,7 @@ export default function AdminDevices() {
                 <div className="text-gray-600 text-sm mb-1">Unknown user</div>
               )}
               <div className="text-gray-500 text-xs truncate mb-1" title={d.user_agent ?? ""}>
-                {d.user_agent || "Unknown device"}
+                {d.label || "Unknown device"}
               </div>
               <div className="text-gray-600 text-xs font-mono mb-3">{d.ip ?? "—"}</div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -282,7 +289,7 @@ export default function AdminDevices() {
                       onClick={() => revokeDevice(d)}
                       className="text-xs px-3 py-1.5 rounded border border-white/10 text-gray-400 hover:bg-white/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                     >
-                      Revoke
+                      Remove
                     </button>
                   </>
                 )}

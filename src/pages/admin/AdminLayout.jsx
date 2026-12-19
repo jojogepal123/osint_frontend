@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import AdminNotificationBell from "../../components/AdminNotificationBell";
 import useAuthContext from "../../context/AuthContext";
 import { adminUrl } from "../../utils/adminPath";
 
@@ -167,6 +168,9 @@ export default function AdminLayout() {
         <span className="text-lime-400 font-bold tracking-widest uppercase text-sm">
           Admin Panel
         </span>
+        <div className="ml-auto">
+          <AdminNotificationBell />
+        </div>
       </header>
 
       {/* ── Sidebar backdrop (mobile) ── */}
@@ -215,6 +219,9 @@ export default function AdminLayout() {
             <span className="text-xs px-2 py-0.5 rounded-full border bg-blue-500/20 text-blue-300 border-blue-500/30 shrink-0">
               Admin
             </span>
+            <div className="hidden lg:block ml-auto">
+              <AdminNotificationBell />
+            </div>
           </div>
         </div>
 

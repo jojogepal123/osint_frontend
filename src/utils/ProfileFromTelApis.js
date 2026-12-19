@@ -28,7 +28,7 @@ export const ProfileFromTelApis = (results) => {
       "Social Media"
     ),
     getIfExists(results?.smData?.response?.name, "Social Media"),
-    getIfExists(results?.wpData?.pushname, "WhatsApp"),
+    // getIfExists(results?.wpData?.pushname, "WhatsApp"), // old whatsapp source (RapidAPI) only — no equivalent in whatismyleak.xyz
     getIfExists(
       results?.tcData?.data?.basicInfo?.name?.altName,
       "Social Media"
@@ -43,18 +43,27 @@ export const ProfileFromTelApis = (results) => {
     getIfExists(spKResults?.personal_info?.full_name, "Gov"),
     getIfExists(results?.spbData?.data?.name, "Gov"),
     getIfExists(results?.spuData?.data?.name, "Gov"),
+    // Old telegram source (osint_fastapi) returned name fields at the top level:
+    // getIfExists(
+    //   `${results?.tlgData?.first_name || ""} ${
+    //     results?.tlgData?.last_name || ""
+    //   }`.trim(),
+    //   "Social Media"
+    // ),
+    // getIfExists(results?.tlgData?.username, "Social Media"),
     getIfExists(
-      `${results?.tlgData?.first_name || ""} ${
-        results?.tlgData?.last_name || ""
+      `${results?.tlgData?.telegram?.first_name || ""} ${
+        results?.tlgData?.telegram?.last_name || ""
       }`.trim(),
       "Social Media"
     ),
-    getIfExists(results?.tlgData?.username, "Social Media"),
+    getIfExists(results?.tlgData?.telegram?.username, "Social Media"),
     getIfExists(shCandidate?.fullName, "Social Media"),
   ].filter(Boolean);
 
   const userNames = [
-    getIfExists(results?.tlgData?.display_name, "Social Media"),
+    // getIfExists(results?.tlgData?.display_name, "Social Media"),
+    getIfExists(results?.tlgData?.telegram?.display_name, "Social Media"),
   ].filter(Boolean);
 
   const locations = [
@@ -71,13 +80,15 @@ export const ProfileFromTelApis = (results) => {
 
   const phones = [
     getIfExists(results?.tcData?.data?.phoneInfo?.number, "Social Media"),
-    getIfExists(results?.wpData?.number, "WhatsApp"),
+    // getIfExists(results?.wpData?.number, "WhatsApp"), // old whatsapp source
+    getIfExists(results?.wpData?.query?.e164, "WhatsApp"),
     getIfExists(results?.hData?.msisdn, "ISP Response"),
     getIfExists(results?.osData?.data?.phone, "Social Media"),
     getIfExists(results?.allMData?.tcData?.number, "Social Media"),
     getIfExists(results?.spuData?.data?.mobile_number, "Gov"),
     getIfExists(results?.spkData?.data?.mobile, "Gov"),
-    getIfExists(results?.tlgData?.phone_visible, "Social Media"),
+    // getIfExists(results?.tlgData?.phone_visible, "Social Media"), // old telegram source only
+    getIfExists(results?.tlgData?.query?.e164, "Social Media"),
     ...(shCandidate?.contacts
       ?.filter((c) => c.type === "phone")
       .map((c) => ({ value: c.value, source: "Social Media", key: c.subType?.replace(/_/g, " ") })) || []),
@@ -112,9 +123,11 @@ export const ProfileFromTelApis = (results) => {
       socialMediaPresence[platform] = data;
     }
   };
-  isSocialPresence("whatsapp", results?.wpData?.isUser);
+  // isSocialPresence("whatsapp", results?.wpData?.isUser); // old whatsapp source
+  isSocialPresence("whatsapp", results?.wpData?.whatsapp?.registered === true);
   isSocialPresence("facebook", results?.smData?.response?.fb);
-  isSocialPresence("telegram", results?.tlgData?.status === "success");
+  // isSocialPresence("telegram", results?.tlgData?.status === "success"); // old telegram source
+  isSocialPresence("telegram", results?.tlgData?.telegram?.registered === true);
 
   const shSocialMap = { li: "linkedin", fb: "facebook", tw: "twitter", gh: "github", ins: "instagram" };
   (shCandidate?.social || []).forEach((s) => {
@@ -259,20 +272,36 @@ export const ProfileFromTelApis = (results) => {
   }
 
   // Telegram photos (array)
-  const API_BASE = import.meta.env.VITE_FASTAPI_BASE_URL;
-  const telegramImages = Array.isArray(results?.tlgData?.photos)
-    ? results.tlgData.photos.map((photoPath, index) => {
-        const fileName = photoPath.split(/[\\/]/).pop(); // handles \ and /
-        return {
-          value: `${API_BASE}/telegram_photos/${fileName}`,
-          source: "Telegram",
-          key: `telegram-${index}`,
-        };
-      })
+  // Old telegram source (osint_fastapi) saved photos locally and returned just
+  // the filename, served back through its own static /telegram_photos route:
+  // const API_BASE = import.meta.env.VITE_FASTAPI_BASE_URL;
+  // const telegramImages = Array.isArray(results?.tlgData?.photos)
+  //   ? results.tlgData.photos.map((photoPath, index) => {
+  //       const fileName = photoPath.split(/[\\/]/).pop(); // handles \ and /
+  //       return {
+  //         value: `${API_BASE}/telegram_photos/${fileName}`,
+  //         source: "Telegram",
+  //         key: `telegram-${index}`,
+  //       };
+  //     })
+  //   : [];
+  // whatismyleak.xyz already returns full, directly-loadable photo URLs.
+  const telegramImages = Array.isArray(results?.tlgData?.telegram?.photos)
+    ? results.tlgData.telegram.photos.map((url, index) => ({
+        value: url,
+        source: "Telegram",
+        key: `telegram-${index}`,
+      }))
     : [];
 
   const profileImages = [
-    getIfExists(results?.wpData?.urlImage, "WhatsApp"),
+    // getIfExists(results?.wpData?.urlImage, "WhatsApp"), // old whatsapp source
+    getIfExists(
+      results?.wpData?.whatsapp?.profile_photo?.available
+        ? results.wpData.whatsapp.profile_photo.url
+        : null,
+      "WhatsApp"
+    ),
     ...telegramImages,
     getIfExists(shCandidate?.photo?.url, "Social Media"),
   ].filter(Boolean);
@@ -299,7 +328,8 @@ export const ProfileFromTelApis = (results) => {
       results?.tcData?.data?.addressInfo?.countryCode,
       "Social Media"
     ),
-    getIfExists(results?.wpData?.countryCode, "WhatsApp"),
+    // getIfExists(results?.wpData?.countryCode, "WhatsApp"), // old whatsapp source
+    getIfExists(results?.wpData?.query?.country_calling_code, "WhatsApp"),
     getIfExists(results?.hData?.original_country_code, "ISP Response"),
   ].filter(Boolean);
 
@@ -315,7 +345,8 @@ export const ProfileFromTelApis = (results) => {
   // { console.log(results?.hData?.timestamp) }
 
   const isSpam = results?.smData?.response?.is_spam || false;
-  const isBusiness = results?.wpData?.isBusiness || false;
+  // const isBusiness = results?.wpData?.isBusiness || false; // old whatsapp source
+  const isBusiness = results?.wpData?.whatsapp?.account_type === "business";
   const imsi = results?.hData?.imsi || null;
 
   const panNumberExists = idProofs.some(
@@ -335,24 +366,28 @@ export const ProfileFromTelApis = (results) => {
   } else if (rcData?.rc_number) {
     rcNumber = [rcData.rc_number];
   }
-  const whatsappAboutWithDate = results?.wpData?.aboutHistory
-    ?.filter((item) => item?.about)
-    .map((item) => {
-      const date = new Date(item.date).toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-
-      return `${item.about} (${date})`;
-    })
-    .join(" | ");
+  // Old whatsapp source (RapidAPI) returned a dated about-text history array:
+  // const whatsappAboutWithDate = results?.wpData?.aboutHistory
+  //   ?.filter((item) => item?.about)
+  //   .map((item) => {
+  //     const date = new Date(item.date).toLocaleString("en-IN", {
+  //       day: "2-digit",
+  //       month: "short",
+  //       year: "numeric",
+  //       hour: "2-digit",
+  //       minute: "2-digit",
+  //     });
+  //
+  //     return `${item.about} (${date})`;
+  //   })
+  //   .join(" | ");
+  // whatismyleak.xyz only returns the current about text, no history/date.
+  const whatsappAbout = results?.wpData?.whatsapp?.about?.text?.trim() || "";
 
   const telBio = [
-    getIfExists(results?.tlgData?.bio, "Social Media"),
-    getIfExists(whatsappAboutWithDate, "WhatsApp"),
+    // getIfExists(results?.tlgData?.bio, "Social Media"), // old telegram source
+    getIfExists(results?.tlgData?.telegram?.bio, "Social Media"),
+    getIfExists(whatsappAbout, "WhatsApp"),
     getIfExists(shCandidate?.summary, "Social Media"),
   ].filter(Boolean);
 
