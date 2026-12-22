@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
 import instance from "../api/axios";
 import { useNavigate } from "react-router-dom";
+import { encryptQueryParam } from "../utils/queryCrypto";
 import { toast } from "react-toastify";
 
 const AuthContext = createContext({});
@@ -229,8 +230,12 @@ export const AuthProvider = ({ children }) => {
     setLoading(true);
 
     try {
+      // const { data } = await instance.get("/api/tel", {
+      //   params: { number: fullPhoneNumber },
+      // });
+      const encryptedNumber = await encryptQueryParam(fullPhoneNumber);
       const { data } = await instance.get("/api/tel", {
-        params: { number: fullPhoneNumber },
+        params: { q: encryptedNumber },
       });
       // console.log("Raw /api/tel response:", data); // ✅ Log full response
       const parsedHLR =
@@ -292,8 +297,12 @@ export const AuthProvider = ({ children }) => {
   const fetchEmailData = async () => {
     setLoading(true);
     try {
+      // const { data } = await instance.get("/api/email", {
+      //   params: { email: inputValue },
+      // });
+      const encryptedEmail = await encryptQueryParam(inputValue);
       const { data } = await instance.get("/api/email", {
-        params: { email: inputValue },
+        params: { q: encryptedEmail },
       });
 
       const searchQueryId = data.search_query_id ?? null;

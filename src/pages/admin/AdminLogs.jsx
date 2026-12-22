@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import instance from "../../api/axios";
+import { encryptQueryParam } from "../../utils/queryCrypto";
 
 const LEVEL_COLORS = {
   emergency: "bg-red-600/30 text-red-200 border-red-500/50",
@@ -48,11 +49,17 @@ export default function AdminLogs() {
     setPage(1);
   }, [level, debouncedSearch]);
 
-  const fetchLogs = () => {
+  const fetchLogs = async () => {
     setLoading(true);
     setError(null);
+    // instance
+    //   .get("/api/admin/logs", { params: { level, search: debouncedSearch, page, per_page: 50 } })
+    const params = { level, page, per_page: 50 };
+    if (debouncedSearch) {
+      params.q = await encryptQueryParam(debouncedSearch);
+    }
     instance
-      .get("/api/admin/logs", { params: { level, search: debouncedSearch, page, per_page: 50 } })
+      .get("/api/admin/logs", { params })
       .then((r) => {
         setEntries(r.data.data ?? []);
         setMeta({
@@ -67,7 +74,10 @@ export default function AdminLogs() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(fetchLogs, [level, debouncedSearch, page]);
+  useEffect(() => {
+    fetchLogs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [level, debouncedSearch, page]);
 
   const clearLogs = async () => {
     if (!window.confirm("Clear the entire laravel.log file? This cannot be undone.")) return;
