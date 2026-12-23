@@ -2,7 +2,6 @@
 import { useMemo, useState } from "react";
 import {
   FaSearch,
-  FaExternalLinkAlt,
   FaGlobe,
   FaMicrosoft,
   FaYahoo,
@@ -52,42 +51,13 @@ const PLATFORM_ICONS = {
 
 const platformIcon = (name) => PLATFORM_ICONS[name] || { icon: FaGlobe, color: "#9CA3AF" };
 
-// The engine only returns a dynamic `url` (the actual recovery page reached)
-// for a handful of bespoke checkers (Facebook, Instagram, Microsoft, Zoho,
-// Google, Yahoo). Every other platform still gets a link — its official
-// login/account-recovery page — so every found platform is clickable.
-const FALLBACK_LINKS = {
-  "Apple ID": () => "https://iforgot.apple.com/",
-  "Outlook / Hotmail / Live": () => "https://account.live.com/password/reset",
-  Netflix: () => "https://www.netflix.com/loginhelp",
-  Goodreads: () => "https://www.goodreads.com/user/forgot_password",
-  "Pi Network": () => "https://minepi.com/login",
-  Spotify: () => "https://accounts.spotify.com/en/password-reset",
-  JioMart: () => "https://www.jiomart.com/",
-  PayPal: () => "https://www.paypal.com/myaccount/iforgot",
-  Amazon: () => "https://www.amazon.com/ap/signin",
-  X: () => "https://x.com/account/begin_password_reset",
-  LinkedIn: () => "https://www.linkedin.com/uas/request-password-reset",
-  Pornhub: () => "https://www.pornhub.com/",
-  xHamster: () => "https://xhamster.com/",
-  Stripchat: () => "https://stripchat.com/",
-  ManyVids: () => "https://www.manyvids.com/",
-  "Caller ID": () => "https://www.truecaller.com/",
-  "Web / Google": (value) =>
-    `https://www.google.com/search?q=${encodeURIComponent(value || "")}`,
-};
-
-const platformLink = (platform, url, value) =>
-  url || FALLBACK_LINKS[platform]?.(value) || null;
-
 /**
  * Renders the focus-api ("focus-check") results. `data` is the live job
  * snapshot from the `useFocusJob` hook (which polls `GET /api/focus-job/{job}`
  * until done). While the job is still running this shows just a loader with
  * live progress; once `status === "done"` it shows only the platforms that
  * were found, each collapsed to just its brand icon and name; clicking a
- * card expands it to show everything the engine returned (masked hints,
- * detail text, signal confidence, timing) plus a link to the recovery page.
+ * card expands it to show masked hints, signal confidence, and timing.
  * This component only renders — it does not poll itself.
  */
 export const FocusCheckCard = ({ data }) => {
@@ -189,7 +159,6 @@ export const FocusCheckCard = ({ data }) => {
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">
           {entries.map((entry) => {
             const { icon: Icon, color } = platformIcon(entry.platform);
-            const href = platformLink(entry.platform, entry.url, job.value);
             const isOpen = expanded.has(entry.platform);
 
             return (
@@ -239,14 +208,6 @@ export const FocusCheckCard = ({ data }) => {
                         </span>
                       </div>
                     )}
-                    {entry.detail && (
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-xs text-gray-400">Detail</span>
-                        <span className="text-xs text-gray-200 break-words">
-                          {entry.detail}
-                        </span>
-                      </div>
-                    )}
                     {(entry.at || typeof entry.ms === "number") && (
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-gray-400">Checked</span>
@@ -256,18 +217,6 @@ export const FocusCheckCard = ({ data }) => {
                             .join(" · ")}
                         </span>
                       </div>
-                    )}
-                    {href && (
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="flex items-center justify-center gap-2 mt-1 px-3 py-1.5 rounded-md text-xs font-semibold bg-lime-500/20 border border-lime-500/50 text-lime-200 hover:bg-lime-500/30 transition-colors"
-                      >
-                        Open recovery page
-                        <FaExternalLinkAlt className="w-3 h-3" />
-                      </a>
                     )}
                   </div>
                 )}
