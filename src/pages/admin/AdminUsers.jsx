@@ -33,6 +33,8 @@ export default function AdminUsers() {
   const [meta, setMeta] = useState({});
   const [search, setSearch] = useState("");
   const [modeFilter, setMode] = useState("");
+  const [officeFilter, setOfficeFilter] = useState("");
+  const [offices, setOffices] = useState([]);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -48,6 +50,7 @@ export default function AdminUsers() {
     app_mode: "live",
     is_admin: false,
     cms_role: "auditor",
+    office_id: "",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -61,6 +64,7 @@ export default function AdminUsers() {
     const params = new URLSearchParams({ page });
     if (search) params.set("search", search);
     if (modeFilter) params.set("app_mode", modeFilter);
+    if (officeFilter) params.set("office_id", officeFilter);
     instance
       .get(`/api/admin/users?${params}`)
       .then((r) => {
@@ -76,12 +80,19 @@ export default function AdminUsers() {
 
   useEffect(() => {
     fetchUsers();
-  }, [page, search, modeFilter]);
+  }, [page, search, modeFilter, officeFilter]);
+
+  useEffect(() => {
+    instance.get("/api/admin/offices").then((r) => setOffices(r.data));
+  }, []);
 
   const submitCreate = async () => {
     setCreating(true);
     try {
-      await instance.post("/api/admin/users", createForm);
+      await instance.post("/api/admin/users", {
+        ...createForm,
+        office_id: createForm.office_id || null,
+      });
       toast.success("User created.");
       setShowCreate(false);
       setCreateForm({
@@ -92,6 +103,7 @@ export default function AdminUsers() {
         app_mode: "live",
         is_admin: false,
         cms_role: "auditor",
+        office_id: "",
       });
       fetchUsers();
     } catch (e) {
@@ -114,6 +126,7 @@ export default function AdminUsers() {
       app_mode: u.app_mode,
       is_admin: u.is_admin,
       cms_role: u.cms_role || "auditor",
+      office_id: u.office_id || "",
     });
 
     // Fetch API permissions
@@ -129,10 +142,10 @@ export default function AdminUsers() {
   const saveEdit = async () => {
     setSaving(true);
     try {
-      const res = await instance.put(
-        `/api/admin/users/${editUser.id}`,
-        editForm,
-      );
+      const res = await instance.put(`/api/admin/users/${editUser.id}`, {
+        ...editForm,
+        office_id: editForm.office_id || null,
+      });
 
       if (res.data.admin_change && res.data.admin_change.action === "revoke") {
         ModalService.init(confirmRevoke);
@@ -250,6 +263,21 @@ export default function AdminUsers() {
           <option value="live">Live</option>
           <option value="trial">Trial</option>
         </select>
+        <select
+          value={officeFilter}
+          onChange={(e) => {
+            setOfficeFilter(e.target.value);
+            setPage(1);
+          }}
+          className="bg-gray-900 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-lime-500/50 sm:w-48"
+        >
+          <option value="">All offices</option>
+          {offices.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.name} — {o.city}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* ── Desktop / Tablet table ── */}
@@ -259,6 +287,9 @@ export default function AdminUsers() {
             <tr className="border-b border-white/5 text-gray-500 text-xs uppercase tracking-widest">
               <th className="text-left px-4 py-3">User</th>
               <th className="text-left px-4 py-3">Mode</th>
+              <th className="text-left px-4 py-3 hidden md:table-cell">
+                Office
+              </th>
               <th className="text-left px-4 py-3">Credits</th>
               <th className="text-left px-4 py-3 hidden md:table-cell">
                 Queries
@@ -279,7 +310,7 @@ export default function AdminUsers() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={9} className="text-center py-10 text-gray-500">
+                <td colSpan={10} className="text-center py-10 text-gray-500">
                   <div className="flex items-center justify-center gap-2">
                     <div className="w-4 h-4 border-2 border-lime-400 border-t-transparent rounded-full animate-spin" />
                     Loading…
@@ -288,13 +319,13 @@ export default function AdminUsers() {
               </tr>
             ) : error ? (
               <tr>
-                <td colSpan={9} className="text-center py-10 text-red-400">
+                <td colSpan={10} className="text-center py-10 text-red-400">
                   {error}
                 </td>
               </tr>
             ) : users.length === 0 ? (
               <tr>
-                <td colSpan={9} className="text-center py-10 text-gray-500">
+                <td colSpan={10} className="text-center py-10 text-gray-500">
                   No users found.
                 </td>
               </tr>
@@ -314,6 +345,15 @@ export default function AdminUsers() {
                     >
                       {u.app_mode}
                     </span>
+                  </td>
+                  <td className="px-4 py-3 hidden md:table-cell">
+                    {u.office ? (
+                      <span className="text-xs px-2 py-0.5 rounded-full border bg-teal-500/20 text-teal-300 border-teal-500/30">
+                        {u.office.name} — {u.office.city}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-gray-600">—</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-gray-300 text-sm">
                     {u.credits}
@@ -446,6 +486,11 @@ export default function AdminUsers() {
                   <div className="text-gray-500 text-xs truncate mt-0.5">
                     {u.email}
                   </div>
+                  {u.office && (
+                    <span className="inline-block mt-1.5 text-xs px-1.5 py-0.5 rounded-full border bg-teal-500/20 text-teal-300 border-teal-500/30">
+                      {u.office.name} — {u.office.city}
+                    </span>
+                  )}
                 </div>
                 <span
                   className={`text-xs px-2 py-0.5 rounded-full border shrink-0 ${MODE_BADGE[u.app_mode] ?? "bg-white/5 text-gray-400 border-white/10"}`}
@@ -735,6 +780,28 @@ export default function AdminUsers() {
                     <option value="supervisor">Supervisor</option>
                   </select>
                 </div>
+                <div>
+                  <label className="text-gray-400 text-xs uppercase tracking-widest mb-1.5 block">
+                    Office
+                  </label>
+                  <select
+                    value={createForm.office_id}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        office_id: e.target.value,
+                      })
+                    }
+                    className="w-full bg-gray-800 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-lime-500/50"
+                  >
+                    <option value="">No office</option>
+                    {offices.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name} — {o.city}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input
                     type="checkbox"
@@ -860,6 +927,25 @@ export default function AdminUsers() {
                       Supervisor role cannot be changed for admin users.
                     </p>
                   )}
+                </div>
+                <div>
+                  <label className="text-gray-400 text-xs uppercase tracking-widest mb-1.5 block">
+                    Office
+                  </label>
+                  <select
+                    value={editForm.office_id || ""}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, office_id: e.target.value })
+                    }
+                    className="w-full bg-gray-800 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-lime-500/50"
+                  >
+                    <option value="">No office</option>
+                    {offices.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name} — {o.city}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <label className="flex items-center gap-3 cursor-pointer rounded-lg p-2 hover:bg-white/5 transition-colors">
                   <div className="relative flex items-center justify-center">

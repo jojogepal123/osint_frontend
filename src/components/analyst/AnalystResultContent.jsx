@@ -6,6 +6,7 @@ import AnalystEmailProfileCard from "./AnalystEmailProfileCard";
 import { AnalystOsintCard } from "./AnalystOsintCard";
 import { AnalystGoogleCard } from "./AnalystGoogleCard";
 import { AnalystGravatarCard } from "./AnalystGravatarCard";
+import { AnalystFocusCheckCard } from "./AnalystFocusCheckCard";
 import no_results_image from "../../assets/noresults.png";
 import { useState, useEffect, Suspense, lazy, useMemo } from "react";
 import InlineLoader from "../InlineLoader";
@@ -16,8 +17,8 @@ const Map = lazy(() => import("../Map"));
 // both the standalone route page (pages/AnalystResultView.jsx) and the
 // in-page modal (AnalystResultModal.jsx), so the two never drift apart.
 
-const checkTelEmpty = (TelProfile, osResults) => {
-  if (!TelProfile) return true;
+const checkTelEmpty = (TelProfile, osResults, focusFound) => {
+  if (!TelProfile) return !focusFound;
   return (
     Object.values(TelProfile).every(
       (val) =>
@@ -25,11 +26,12 @@ const checkTelEmpty = (TelProfile, osResults) => {
         (Array.isArray(val) && val.length === 0) ||
         (typeof val === "object" && Object.keys(val).length === 0),
     ) &&
-    (!osResults || osResults.length === 0)
+    (!osResults || osResults.length === 0) &&
+    !focusFound
   );
 };
 
-const checkEmailEmpty = (results, emailData, hibpResults, osResults) => {
+const checkEmailEmpty = (results, emailData, hibpResults, osResults, focusFound) => {
   const zehefFound = Array.isArray(results.zehefData?.data)
     ? results.zehefData.data.some((item) => item.status === "found")
     : false;
@@ -40,7 +42,9 @@ const checkEmailEmpty = (results, emailData, hibpResults, osResults) => {
     !emailData || emailData.success === null || emailData.error !== undefined;
   const hibpEmpty = !hibpResults || hibpResults.length === 0;
   const osintEmpty = !osResults || osResults.length === 0;
-  return emailEmpty && hibpEmpty && osintEmpty && !zehefFound && !holeheUsed;
+  return (
+    emailEmpty && hibpEmpty && osintEmpty && !zehefFound && !holeheUsed && !focusFound
+  );
 };
 
 export default function AnalystResultContent({ publicId, onBack }) {
@@ -119,11 +123,14 @@ export default function AnalystResultContent({ publicId, onBack }) {
   const hibpResults = useMemo(() => actualResults?.hibpData || [], [actualResults]);
   const zehefResults = useMemo(() => actualResults?.zehefData?.data || [], [actualResults]);
   const osResults = actualResults?.osintData?.data || null;
+  const focusResults = actualResults?.focusData || null;
+  const focusFound = Array.isArray(focusResults?.found) && focusResults.found.length > 0;
 
   const isResultEmpty = () => {
     if (!results) return true;
-    if (type === "tel") return checkTelEmpty(TelProfile, osResults);
-    if (type === "email") return checkEmailEmpty(results, emailData, hibpResults, osResults);
+    if (type === "tel") return checkTelEmpty(TelProfile, osResults, focusFound);
+    if (type === "email")
+      return checkEmailEmpty(results, emailData, hibpResults, osResults, focusFound);
     return true;
   };
 
@@ -192,6 +199,7 @@ export default function AnalystResultContent({ publicId, onBack }) {
             setSelectedImage={setSelectedImage}
           />
           {osResults !== null && <AnalystOsintCard data={osResults} />}
+          {focusResults && <AnalystFocusCheckCard data={focusResults} />}
         </>
       ) : (
         <>
@@ -257,6 +265,7 @@ export default function AnalystResultContent({ publicId, onBack }) {
               </Suspense>
             </div>
           )}
+          {focusResults && <AnalystFocusCheckCard data={focusResults} />}
         </>
       )}
     </div>

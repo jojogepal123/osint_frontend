@@ -95,6 +95,11 @@ export default function AdminUserDetail() {
               {user.is_admin && (
                 <span className="text-xs px-2 py-0.5 rounded-full border bg-blue-500/20 text-blue-300 border-blue-500/30">Admin</span>
               )}
+              {user.office && (
+                <span className="text-xs px-2 py-0.5 rounded-full border bg-teal-500/20 text-teal-300 border-teal-500/30">
+                  {user.office.name} — {user.office.city}
+                </span>
+              )}
             </div>
             <div className="text-gray-400 text-sm truncate">{user.email}</div>
           </div>

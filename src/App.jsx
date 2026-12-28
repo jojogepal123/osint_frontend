@@ -47,6 +47,7 @@ import AdminUserDetail from "./pages/admin/AdminUserDetail";
 import AdminQueries from "./pages/admin/AdminQueries";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminDevices from "./pages/admin/AdminDevices";
+import AdminOffices from "./pages/admin/AdminOffices";
 import CmsLayout from "./layouts/CmsLayout";
 import Cases from "./pages/cms/Cases";
 import CasesList from "./pages/cms/CasesList";
@@ -246,6 +247,7 @@ function App() {
               <Route path={adminUrl("/queries")} element={<AdminQueries />} />
               <Route path={adminUrl("/logs")} element={<AdminLogs />} />
               <Route path={adminUrl("/devices")} element={<AdminDevices />} />
+              <Route path={adminUrl("/offices")} element={<AdminOffices />} />
             </Route>
 
             {/* CMS routes */}

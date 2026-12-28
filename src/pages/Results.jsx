@@ -193,6 +193,7 @@ const Results = () => {
       return {
         profile: TelProfile || null,
         osintData: osResults || null,
+        focusData: focusJob || null,
       };
     }
     if (type === "email") {
@@ -211,6 +212,7 @@ const Results = () => {
           : null,
         osintData: osResults || null,
         mapData: mapData || null,
+        focusData: focusJob || null,
       };
     }
     return {};
@@ -224,6 +226,7 @@ const Results = () => {
     osResults,
     mapData,
     isEmailDataValid,
+    focusJob,
   ]);
 
   // The row written at search time by the API controller holds the raw
@@ -245,7 +248,11 @@ const Results = () => {
     // Never write back a result that was just loaded from the server.
     if (isFromSavedResult) return;
 
-    const saveKey = `${type}:${searchQueryId ?? statePublicId ?? userInput}`;
+    // Re-save once the focus-check job finishes, since it starts as just a
+    // job id/placeholder and fills in (possibly minutes) after the first
+    // save already fired for everything else.
+    const focusKeyPart = focusJob?.status === "done" ? "focus-done" : "focus-pending";
+    const saveKey = `${type}:${searchQueryId ?? statePublicId ?? userInput}:${focusKeyPart}`;
     if (savedKeyRef.current === saveKey) return;
     savedKeyRef.current = saveKey;
 
@@ -269,6 +276,7 @@ const Results = () => {
     searchQueryId,
     resultsToSend,
     isFromSavedResult,
+    focusJob?.status,
   ]);
 
   const isResultEmpty = () => {
@@ -402,6 +410,7 @@ const Results = () => {
         results={resultsToSend}
         modalOpen={modalOpen}
         searchQueryPublicId={publicIdParam || statePublicId}
+        disableSave={focusPending}
       />
       {type === "tel" ? (
         <>

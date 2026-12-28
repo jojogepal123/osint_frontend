@@ -19,6 +19,7 @@ const ResultHeader = ({
   modalOpen,
   searchInput,
   searchQueryPublicId,
+  disableSave = false,
 }) => {
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [savingCategory, setSavingCategory] = useState(false);
@@ -49,6 +50,19 @@ const ResultHeader = ({
         });
       }
       toast.success(`Saved to Analyst Data as ${category}`);
+
+      if (searchQueryPublicId && (type === "tel" || type === "email")) {
+        try {
+          const res = await instance.get(
+            `/api/search-results/${searchQueryPublicId}/download`,
+            { responseType: "blob" },
+          );
+          const blob = new Blob([res.data], { type: "application/pdf" });
+          downloadPdfBlob(blob, `${type}-report-${userInput || "search"}.pdf`);
+        } catch {
+          toast.error("Saved, but failed to download the PDF report.");
+        }
+      }
     } catch {
       toast.error("Failed to save this search to Analyst Data.");
     } finally {
@@ -193,14 +207,19 @@ const ResultHeader = ({
                 {location.pathname !== "/corporate-results" &&
                   location.pathname !== "/verification-results" && (
                     <button
-                      className="flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm bg-white/10 backdrop-blur-lg w-full sm:w-auto"
+                      className="flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm bg-white/10 backdrop-blur-lg w-full sm:w-auto disabled:opacity-40 disabled:cursor-not-allowed"
                       id="headlessui-menu-button-:r2:"
                       type="button"
                       aria-haspopup="menu"
                       aria-expanded="false"
                       data-headlessui-state=""
                       onClick={() => setShowCategoryModal(true)}
-                      title="Copy to clipboard"
+                      disabled={disableSave}
+                      title={
+                        disableSave
+                          ? "Waiting for all data (Digital Footprint scan) to finish before saving"
+                          : "Save this result"
+                      }
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
